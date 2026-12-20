@@ -1,11 +1,11 @@
 {
   "name": "scadenze-garanzie-casa",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Scadenze & Garanzie Casa - by Ariachiara Web",
   "author": "Ariachiara Web <ariachiaraweb@gmail.com>",
   "scripts": {
-    "copy:libs": "node scripts/copy-libs.js",
+    "copy:libs": "node scripts/copy-libs.js && node scripts/sync-version.js",
     "build": "npm run copy:libs",
     "sync": "npm run build && npx cap sync android"
   },
@@ -16,6 +16,7 @@
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/local-notifications": "^9.0.0",
     "@capacitor/share": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
     "@capgo/native-purchases": "^9.0.0",
     "idb-keyval": "^6.3.0",
     "jspdf": "^2.5.1"

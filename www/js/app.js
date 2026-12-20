@@ -8,6 +8,12 @@ const PRIVACY_URL = 'https://www.ariachiaraweb.it/app/privacy-policy';
 const CAT_LABEL = { manutenzione: 'Manutenzione', scadenza: 'Scadenza', garanzia: 'Garanzia', spesa_comune: 'Spesa comune' };
 const TIPO_LABEL = { immobile: 'Immobile', veicolo: 'Veicolo', condominio: 'Condominio', altro: 'Altro' };
 const TIPO_ICON = { immobile: '🏠', veicolo: '🚗', condominio: '🏢', altro: '📦' };
+const TEMPLATES = [
+  { n: 'Revisione caldaia', cat: 'manutenzione', ric: 12 }, { n: 'Bollo auto', cat: 'scadenza', ric: 12 },
+  { n: 'Assicurazione', cat: 'scadenza', ric: 12 }, { n: 'Revisione auto', cat: 'scadenza', ric: 24 },
+  { n: 'Garanzia elettrodomestico', cat: 'garanzia', ric: 24 }, { n: 'Pulizia filtri clima', cat: 'manutenzione', ric: 6 },
+  { n: 'Spesa scale', cat: 'spesa_comune', ric: 0 }
+];
 const TAB_TITLE = { home: 'Scadenze', beni: 'Beni', archivio: 'Archivio e spese', impostazioni: 'Impostazioni' };
 
 const $ = (id) => document.getElementById(id);
@@ -51,7 +57,7 @@ const stores = {
   attachments: idbKeyval.createStore('scadenze-attachments', 'kv'),
   settings: idbKeyval.createStore('scadenze-settings', 'kv')
 };
-const DEFAULT_SETTINGS = { proUnlocked: false, intestazionePdf: '', ultimoBackup: null, notificheAttive: false };
+const DEFAULT_SETTINGS = { proUnlocked: false, intestazionePdf: '', ultimoBackup: null, notificheAttive: false, avvisoGiornoStesso: true };
 const state = { containers: [], items: [], attachments: [], settings: { ...DEFAULT_SETTINGS } };
 
 async function loadAll() {
@@ -115,7 +121,8 @@ function itemRow(it, showContainer) {
   const sv = severity(it);
   return `<div class="item sev-${sv.cls}" data-item="${esc(it.id)}">
     <div class="body"><div class="t">${esc(it.titolo)}</div>
-      <div class="small muted">${esc(CAT_LABEL[it.categoria] || '')}${showContainer ? ' · ' + esc(containerName(it.containerId)) : ''}${it.dataScadenza ? ' · ' + fmtDate(it.dataScadenza) : ''}${it.importo ? ' · ' + fmtEur(it.importo) : ''}</div></div>
+      <div class="small muted">${esc(CAT_LABEL[it.categoria] || '')}${showContainer ? ' · ' + esc(containerName(it.containerId)) : ''}${it.dataScadenza ? ' · ' + fmtDate(it.dataScadenza) : ''}${it.importo ? ' · ' + fmtEur(it.importo) : ''}</div>
+${sv.days !== null && sv.days <= 30 ? `<div class="snz"><button data-action="snooze" data-id="${esc(it.id)}" data-days="7">Posticipa +7 gg</button><button data-action="snooze" data-id="${esc(it.id)}" data-days="30">+30 gg</button></div>` : ''}</div>
     <span class="badge ${sv.badge}">${esc(sv.label)}</span></div>`;
 }
 
@@ -130,6 +137,9 @@ function renderHome() {
   $('kpi-soon').textContent = active.filter((i) => { const d = daysUntil(i.dataScadenza); return d >= 0 && d <= 30; }).length;
   $('kpi-spent').textContent = fmtEur(all.filter((i) => itemYear(i) === year).reduce((s, i) => s + (Number(i.importo) || 0), 0));
   $('kpi-spent-label').textContent = 'Spese ' + year;
+  $('home-list').classList.toggle('hidden', calView !== 'list'); $('cal-box').classList.toggle('hidden', calView !== 'cal');
+  document.querySelectorAll('#home-view button').forEach((b) => b.classList.toggle('on', b.dataset.view === calView));
+  if (calView === 'cal') renderCalendar();
   const list = active.filter((i) => !sel.value || i.containerId === sel.value).sort((a, b) => a.dataScadenza.localeCompare(b.dataScadenza));
   $('home-list').innerHTML = list.length ? list.map((i) => itemRow(i, !sel.value)).join('')
     : `<div class="empty">${state.containers.length ? 'Nessuna scadenza attiva.<br/>Tocca <b>+</b> per aggiungerne una.' : 'Benvenuto! Crea il tuo primo contenitore (casa, auto, condominio) dalla scheda <b>Beni</b>.'}</div>`;
@@ -146,6 +156,8 @@ function renderBeni() {
       ${c.note ? `<p class="small muted">${esc(c.note)}</p>` : ''}
       <div class="row wrap mt">
         <button class="btn sm" data-action="export-container" data-id="${esc(c.id)}">Esporta PDF Riepilogo</button>
+        <button class="btn sec sm" data-action="share-text" data-id="${esc(c.id)}">💬 Condividi testo / WhatsApp</button>
+        <button class="btn sec sm" data-action="ics-container" data-id="${esc(c.id)}">📅 Aggiungi al Calendario</button>
         ${c.tipo === 'condominio' ? `<button class="btn sec sm" data-action="open-rip" data-id="${esc(c.id)}">Ripartizione Spese</button>` : ''}
       </div></div>`;
   }).join('') : '<div class="empty">Nessun contenitore. Creane uno con il pulsante qui sopra.</div>';
@@ -176,6 +188,8 @@ function renderSettings() {
   $('sim-box').classList.toggle('hidden', isNativeApp());
   $('sim-select').value = pro ? 'pro' : 'free';
   $('set-notif').checked = Boolean(state.settings.notificheAttive) && pro;
+  $('set-same').checked = state.settings.avvisoGiornoStesso !== false;
+  $('app-version').textContent = window.APP_VERSION ? `v${window.APP_VERSION.name} (build ${window.APP_VERSION.code})` : '';
   $('set-header').value = state.settings.intestazionePdf || '';
   $('last-backup').textContent = state.settings.ultimoBackup ? 'Ultimo backup: ' + new Date(state.settings.ultimoBackup).toLocaleString('it-IT') : 'Nessun backup eseguito.';
 }
@@ -242,7 +256,14 @@ function openItemForm(id) {
   $('f-acq').value = it ? it.dataAcquistoOIntervento || '' : todayISO();
   $('f-scad').value = it ? it.dataScadenza || '' : '';
   $('f-ric').value = it ? String(it.ricorrenzaMesi || 0) : '0';
-  $('f-notif').value = it ? String(it.notificaGiorniPrima || 30) : '30';
+  const nd = it ? Number(it.notificaGiorniPrima) || 30 : 30;
+  $('f-notif').value = [7, 15, 30].includes(nd) ? String(nd) : 'custom';
+  $('f-notif-custom').value = [7, 15, 30].includes(nd) ? '' : nd;
+  $('f-notif-custom').classList.toggle('hidden', $('f-notif').value !== 'custom');
+  $('f-same').checked = it && it.avvisoGiornoStesso !== undefined ? Boolean(it.avvisoGiornoStesso) : state.settings.avvisoGiornoStesso !== false;
+  $('tpl-wrap').classList.toggle('hidden', Boolean(it));
+  $('tpl-chips').innerHTML = TEMPLATES.map((t, i) => `<button type="button" class="btn sec sm" style="white-space:nowrap" data-action="tpl" data-idx="${i}">${esc(t.n)}</button>`).join('');
+  $('btn-ics').classList.toggle('hidden', !it || !it.dataScadenza);
   $('f-importo').value = it && it.importo ? it.importo : '';
   $('f-fornitore').value = it ? it.fornitore || '' : '';
   $('f-note').value = it ? it.note || '' : '';
@@ -304,7 +325,7 @@ async function saveItem() {
   Object.assign(it, {
     containerId: $('f-container').value, titolo, categoria: $('f-categoria').value,
     dataAcquistoOIntervento: $('f-acq').value || '', dataScadenza: $('f-scad').value || '',
-    ricorrenzaMesi: Number($('f-ric').value), notificaGiorniPrima: Number($('f-notif').value),
+    ricorrenzaMesi: Number($('f-ric').value), notificaGiorniPrima: readNotifDays(), avvisoGiornoStesso: $('f-same').checked,
     importo: $('f-importo').value ? Number($('f-importo').value) : 0,
     fornitore: $('f-fornitore').value.trim(), note: $('f-note').value.trim(), completata: Boolean(it.completata && it.dataScadenza === $('f-scad').value)
   });
@@ -359,10 +380,16 @@ async function rescheduleNotifications() {
     const now = Date.now(); const notifications = []; let n = 1;
     for (const it of state.items) {
       if (!it.dataScadenza || it.completata) continue;
-      const d = parseISO(it.dataScadenza); d.setDate(d.getDate() - (it.notificaGiorniPrima || 30)); d.setHours(9, 0, 0, 0);
-      if (d.getTime() <= now) continue;
-      notifications.push({ id: n++, title: 'Scadenza in arrivo', body: `${it.titolo} scade il ${fmtDate(it.dataScadenza)} (${containerName(it.containerId)})`,
-        schedule: { at: d, allowWhileIdle: true }, isExactNotification: false });
+      const days = Number(it.notificaGiorniPrima) || 30;
+      const before = parseISO(it.dataScadenza); before.setDate(before.getDate() - days); before.setHours(9, 0, 0, 0);
+      const same = parseISO(it.dataScadenza); same.setHours(9, 0, 0, 0);
+      const sameOn = it.avvisoGiornoStesso !== undefined ? Boolean(it.avvisoGiornoStesso) : state.settings.avvisoGiornoStesso !== false;
+      const plan = [{ at: before, body: `${it.titolo} scade il ${fmtDate(it.dataScadenza)} (tra ${days} giorni) — ${containerName(it.containerId)}` }];
+      if (sameOn) plan.push({ at: same, body: `Oggi scade: ${it.titolo} (${containerName(it.containerId)})` });
+      for (const p of plan) {
+        if (p.at.getTime() <= now) continue;
+        notifications.push({ id: n++, title: 'Scadenza in arrivo', body: p.body, schedule: { at: p.at, allowWhileIdle: true }, isExactNotification: false });
+      }
     }
     if (notifications.length) await LN.schedule({ notifications });
   } catch (e) { console.warn('Notifiche locali non pianificate:', e); }
@@ -538,6 +565,97 @@ async function saveRip() {
   c.ripartizione = ripCfg(); c.ripartizione.quote = ripQuote.map((q) => ({ ...q })); await putContainer(c); toast('Configurazione salvata'); return true;
 }
 
+// ==================== MODELLI RAPIDI, POSTICIPA ====================
+function readNotifDays() {
+  if ($('f-notif').value !== 'custom') return Number($('f-notif').value);
+  return Math.min(365, Math.max(1, parseInt($('f-notif-custom').value, 10) || 30));
+}
+function applyTemplate(idx) {
+  const t = TEMPLATES[idx]; if (!t) return;
+  $('f-titolo').value = t.n; $('f-categoria').value = t.cat; $('f-ric').value = String(t.ric);
+  $('f-scad').focus();
+}
+async function snoozeItem(id, days) {
+  const it = state.items.find((x) => x.id === id); if (!it || !it.dataScadenza) return;
+  const d = parseISO(it.dataScadenza); d.setDate(d.getDate() + days);
+  it.dataScadenza = toISO(d); it.completata = false; await putItem(it);
+  renderAll(); await rescheduleNotifications(); toast(`Posticipata al ${fmtDate(it.dataScadenza)}`);
+}
+
+// ==================== CALENDARIO MENSILE ====================
+let calView = 'list'; let calMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1); let calDay = '';
+function renderCalendar() {
+  const filt = $('home-filter').value;
+  const its = state.items.filter((i) => i.dataScadenza && (!filt || i.containerId === filt));
+  const y = calMonth.getFullYear(); const m = calMonth.getMonth();
+  $('cal-title').textContent = calMonth.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+  const first = (new Date(y, m, 1).getDay() + 6) % 7; const dim = new Date(y, m + 1, 0).getDate();
+  let h = ['L', 'M', 'M', 'G', 'V', 'S', 'D'].map((d) => `<div class="cal-h">${d}</div>`).join('') + '<div></div>'.repeat(first);
+  const today = todayISO();
+  for (let d = 1; d <= dim; d++) {
+    const iso = `${y}-${pad(m + 1)}-${pad(d)}`;
+    const colors = [...new Set(its.filter((i) => i.dataScadenza === iso).map((i) => (i.completata ? 'green' : iso < today ? 'red' : 'amber')))];
+    h += `<button type="button" class="cal-d${iso === today ? ' today' : ''}${iso === calDay ? ' sel' : ''}" data-action="cal-day" data-day="${iso}">${d}<span class="dots">${colors.map((c) => `<i class="dot ${c}"></i>`).join('')}</span></button>`;
+  }
+  $('cal-grid').innerHTML = h;
+  const dayItems = calDay ? its.filter((i) => i.dataScadenza === calDay) : [];
+  $('cal-day-list').innerHTML = !calDay ? '<div class="empty small">Tocca un giorno per vedere le schede.</div>'
+    : `<div class="small muted" style="margin-bottom:6px">${fmtDate(calDay)}</div>` + (dayItems.length ? dayItems.map((i) => itemRow(i, !filt)).join('') : '<div class="empty small">Nessuna scadenza in questo giorno.</div>');
+}
+
+// ==================== CALENDARIO .ICS (RFC 5545) ====================
+const icsEsc = (t) => String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+function icsFold(line) { const out = []; let r = line; while (r.length > 60) { out.push(r.slice(0, 60)); r = ' ' + r.slice(60); } out.push(r); return out.join('\r\n'); }
+function buildIcs(items) {
+  const now = new Date(); const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const ymd = (iso) => iso.replace(/-/g, '');
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ariachiara Web//Scadenze e Garanzie Casa//IT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  for (const it of items) {
+    if (!it.dataScadenza) continue;
+    const next = parseISO(it.dataScadenza); next.setDate(next.getDate() + 1);
+    const desc = [CAT_LABEL[it.categoria], containerName(it.containerId), it.fornitore && 'Fornitore: ' + it.fornitore, it.importo && 'Importo: ' + fmtEur(it.importo), it.note].filter(Boolean).join(' — ');
+    L.push('BEGIN:VEVENT', `UID:${it.id}@scadenzecasa.ariachiaraweb.it`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${ymd(it.dataScadenza)}`, `DTEND;VALUE=DATE:${ymd(toISO(next))}`,
+      `SUMMARY:${icsEsc(it.titolo)}`, `DESCRIPTION:${icsEsc(desc)}`, 'TRANSP:TRANSPARENT');
+    L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(it.titolo)}`, `TRIGGER:-P${Number(it.notificaGiorniPrima) || 30}D`, 'END:VALARM');
+    L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc('Oggi: ' + it.titolo)}`, 'TRIGGER:PT9H', 'END:VALARM', 'END:VEVENT');
+  }
+  L.push('END:VCALENDAR');
+  return L.map(icsFold).join('\r\n') + '\r\n';
+}
+async function exportIcs(items, name) {
+  const list = items.filter((i) => i.dataScadenza);
+  if (!list.length) return toast('Nessuna scadenza da esportare', true);
+  try { if (await shareFile(name + '.ics', buildIcs(list), false, 'text/calendar', 'Scadenze — Calendario')) toast('File calendario pronto'); }
+  catch (e) { console.warn(e); toast('Errore nella creazione del file .ics', true); }
+}
+
+// ==================== CONDIVISIONE TESTUALE / WHATSAPP ====================
+async function shareText(text, title) {
+  const Share = getCapPlugin('Share');
+  if (isNativeApp() && Share) {
+    try { await Share.share({ title, text, dialogTitle: title }); } catch (e) { if (!isCancelError(e)) { console.warn(e); toast('Condivisione non riuscita', true); } }
+    return;
+  }
+  if (navigator.share) { try { await navigator.share({ title, text }); return; } catch (e) { if (isCancelError(e)) return; } }
+  try { await navigator.clipboard.writeText(text); toast('Testo copiato negli appunti'); } catch (e) { toast('Impossibile copiare il testo', true); }
+}
+function containerText(c) {
+  const act = state.items.filter((i) => i.containerId === c.id && i.dataScadenza && !i.completata).sort((a, b) => a.dataScadenza.localeCompare(b.dataScadenza));
+  const soon = act.filter((i) => daysUntil(i.dataScadenza) <= 60).slice(0, 15);
+  const lines = [`${TIPO_ICON[c.tipo] || '📦'} *${c.nome}* (${TIPO_LABEL[c.tipo]})`, '', '📅 *Scadenze imminenti*'];
+  if (!soon.length) lines.push('Nessuna scadenza nei prossimi 60 giorni ✅');
+  soon.forEach((i) => { const d = daysUntil(i.dataScadenza); lines.push(`• ${i.titolo} — ${fmtDate(i.dataScadenza)} (${d < 0 ? 'scaduta da ' + -d + ' gg ⚠️' : d === 0 ? 'oggi ⚠️' : 'tra ' + d + ' gg'})${i.importo ? ' — ' + fmtEur(i.importo) : ''}`); });
+  lines.push('', `💶 Totale speso: ${fmtEur(containerStats(c.id).total)}`, '', '_Scadenze & Garanzie Casa_');
+  return lines.join('\n');
+}
+function ripText(c) {
+  const cfg = ripCfg(); const tot = ripSpese(c, cfg.anno).reduce((s, i) => s + (Number(i.importo) || 0), 0);
+  const lines = [`🏢 *${c.nome}*`, `*Ripartizione spese comuni${cfg.anno ? ' ' + cfg.anno : ''}*`, `Totale da ripartire: ${fmtEur(tot)} (${cfg.mode === 'millesimi' ? 'per millesimi' : 'quote uguali'})`, '', '💶 *Quote da versare*'];
+  computeRipartizione(tot, cfg).forEach((r) => lines.push(`• ${r.nome}${r.mill != null ? ' (' + r.mill + '‰)' : ''}: ${fmtEur(r.importo)}`));
+  lines.push('', '_Scadenze & Garanzie Casa_');
+  return lines.join('\n');
+}
+
 // ==================== BACKUP / RIPRISTINO (PRO) ====================
 async function exportBackup() {
   if (!requirePro('Backup e ripristino locale JSON sono funzioni PRO.')) return;
@@ -632,6 +750,15 @@ function openPrivacy() {
 
 const actions = {
   'open-pro': () => showPaywall(isPro() ? 'Hai già la versione PRO. Grazie!' : 'Sblocca tutte le funzioni con un pagamento unico.'),
+  'tpl': (el) => applyTemplate(Number(el.dataset.idx)),
+  'snooze': (el) => snoozeItem(el.dataset.id, Number(el.dataset.days)),
+  'cal-prev': () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); calDay = ''; renderCalendar(); },
+  'cal-next': () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); calDay = ''; renderCalendar(); },
+  'cal-day': (el) => { calDay = el.dataset.day; renderCalendar(); },
+  'ics-item': () => { const it = state.items.find((x) => x.id === $('f-id').value); if (it) exportIcs([it], 'scadenza-' + it.titolo.replace(/[^a-z0-9]+/gi, '_')); },
+  'ics-container': (el) => { const c = state.containers.find((x) => x.id === el.dataset.id); if (c) exportIcs(state.items.filter((i) => i.containerId === c.id && !i.completata), 'scadenze-' + c.nome.replace(/[^a-z0-9]+/gi, '_')); },
+  'share-text': (el) => { const c = state.containers.find((x) => x.id === el.dataset.id); if (c) shareText(containerText(c), c.nome); },
+  'rip-text': () => { const c = state.containers.find((x) => x.id === ripContainerId); if (c) shareText(ripText(c), 'Ripartizione ' + c.nome); },
   'new-container': () => openContainerForm(),
   'edit-container': (el) => openContainerForm(el.dataset.id),
   'save-container': saveContainer, 'delete-container': deleteContainer,
@@ -664,6 +791,9 @@ function bindEvents() {
   $('home-filter').addEventListener('change', renderHome);
   ['arc-search', 'arc-cat', 'arc-year'].forEach((id) => $(id).addEventListener('input', renderArchivio));
   $('f-att-file').addEventListener('change', onPhotoChosen);
+  $('f-notif').addEventListener('change', () => $('f-notif-custom').classList.toggle('hidden', $('f-notif').value !== 'custom'));
+  $('set-same').addEventListener('change', async (e) => { state.settings.avvisoGiornoStesso = e.target.checked; await saveSettings(); await rescheduleNotifications(); toast('Impostazione salvata'); });
+  document.querySelectorAll('#home-view button').forEach((b) => b.addEventListener('click', () => { calView = b.dataset.view; renderHome(); }));
   $('backup-file').addEventListener('change', importBackup);
   $('set-notif').addEventListener('change', (e) => toggleNotifications(e.target.checked));
   $('sim-select').addEventListener('change', async (e) => { if (!isNativeApp()) { await setPro(e.target.value === 'pro'); toast('Simulazione: ' + (isPro() ? 'PRO' : 'Free')); } });
@@ -676,7 +806,13 @@ function bindEvents() {
   document.addEventListener('touchmove', (e) => { if (e.target.tagName === 'CANVAS') e.preventDefault(); }, { passive: false });
 }
 // ==================== AVVIO ====================
+function runSplash() {
+  const sp = $('splash'); if (!sp) return;
+  const SS = getCapPlugin('SplashScreen'); if (isNativeApp() && SS) SS.hide({ fadeOutDuration: 200 }).catch(() => {});
+  setTimeout(() => { sp.classList.add('fade'); setTimeout(() => sp.remove(), 500); }, 2000);
+}
 async function init() {
+  runSplash();
   try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) { /* ignora */ }
   await loadAll(); bindEvents(); renderAll();
   if (isNativeApp()) { await syncProFromStore(); loadPrice(); }

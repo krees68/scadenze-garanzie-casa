@@ -8,6 +8,11 @@
 - **Build:** `npm run sync` (copia librerie + `npx cap sync android`), poi `cd android && ./gradlew assembleDebug`
 - `android/local.properties` non è versionato: va creato con `sdk.dir=...`
 
+## Versione (regola obbligatoria)
+- La versione si cambia **solo** in `android/app/build.gradle` (`versionName` / `versionCode`).
+- `npm run copy:libs` / `npm run sync` eseguono `scripts/sync-version.js`, che genera `www/js/version.js` (non modificarlo a mano) e allinea `package.json`. La UI (Impostazioni) mostra `window.APP_VERSION`.
+- Dopo ogni cambio versione: `npm run sync`, poi `gradlew assembleDebug`.
+
 ## Modello dati (IndexedDB, uno store per collezione)
 `containers`, `items`, `attachments`, `settings` (chiave `main`). Il campo extra `items.completata` e `containers.ripartizione` sono estensioni al modello base.
 

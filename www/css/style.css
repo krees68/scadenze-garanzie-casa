@@ -102,3 +102,21 @@ table.rep th { background: #f1f5f9; } table.rep td.n, table.rep th.n { text-alig
   background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 99px; font-size: .88rem; max-width: 90%; text-align: center; display: none; }
 #toast.err { background: #b91c1c; } #toast.show { display: block; }
 canvas { touch-action: none; }
+
+/* Splash overlay (2s + dissolvenza) */
+#splash { position: fixed; inset: 0; z-index: 200; background: var(--dark); color: #fff; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px; transition: opacity .45s ease; }
+#splash.fade { opacity: 0; pointer-events: none; }
+.splash-badge { width: 92px; height: 92px; border-radius: 24px; background: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 3rem; box-shadow: 0 8px 24px rgba(13,148,136,.45); }
+.splash-name { font-size: 1.4rem; font-weight: 800; } .splash-sub { color: #94a3b8; font-size: .9rem; }
+/* Selettore Lista | Calendario, calendario mensile */
+.seg { display: flex; background: #e2e8f0; border-radius: 10px; padding: 3px; margin-bottom: 12px; }
+.seg button { flex: 1; border: 0; background: none; padding: 8px; border-radius: 8px; font-weight: 600; color: var(--muted); }
+.seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(15,23,42,.15); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
+.cal-h { text-align: center; font-size: .7rem; color: var(--muted); font-weight: 700; }
+.cal-d { aspect-ratio: 1; border: 0; background: #fff; border-radius: 10px; font-size: .9rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; }
+.cal-d.today { outline: 2px solid var(--brand); } .cal-d.sel { background: var(--dark); color: #fff; }
+.dots { display: flex; gap: 2px; height: 6px; } .dot { width: 6px; height: 6px; border-radius: 50%; display: block; }
+.dot.red { background: var(--red); } .dot.amber { background: #eab308; } .dot.green { background: var(--green); }
+.snz { margin-top: 6px; display: flex; gap: 6px; } .snz button { border: 0; background: #e2e8f0; border-radius: 8px; padding: 4px 9px; font-size: .75rem; font-weight: 700; }

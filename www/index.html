@@ -8,6 +8,11 @@
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
+  <div id="splash" aria-hidden="true">
+    <div class="splash-badge">🏠</div>
+    <div class="splash-name">Scadenze &amp; Garanzie Casa</div>
+    <div class="splash-sub">Tutto sotto controllo, anche offline</div>
+  </div>
   <header id="app-header">
     <h1 id="screen-title">Scadenze</h1>
     <button class="plan-badge" id="plan-badge" type="button" data-action="open-pro">FREE</button>
@@ -21,9 +26,15 @@
         <div class="kpi amber"><b id="kpi-soon">0</b><small>In scadenza 30gg</small></div>
         <div class="kpi green"><b id="kpi-spent">0 €</b><small id="kpi-spent-label">Spese anno</small></div>
       </div>
+      <div class="seg" id="home-view"><button type="button" data-view="list" class="on">Lista</button><button type="button" data-view="cal">Calendario</button></div>
       <label for="home-filter" style="margin-top:0">Filtra per contenitore</label>
       <select id="home-filter"></select>
       <div id="home-list" class="mt"></div>
+      <div id="cal-box" class="mt hidden">
+        <div class="row between"><button class="x" data-action="cal-prev" aria-label="Mese precedente">‹</button><b id="cal-title" style="text-transform:capitalize"></b><button class="x" data-action="cal-next" aria-label="Mese successivo">›</button></div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div id="cal-day-list" class="mt"></div>
+      </div>
     </section>
 
     <!-- BENI -->
@@ -67,6 +78,7 @@
       <div class="card">
         <h2>Notifiche scadenze <span class="pill-pro">PRO</span></h2>
         <label class="row"><input type="checkbox" id="set-notif" /> <span>Promemoria automatici (7/15/30 giorni prima)</span></label>
+        <label class="row"><input type="checkbox" id="set-same" /> <span>Secondo avviso il giorno della scadenza (09:00)</span></label>
         <p class="small muted">Le notifiche sono locali: nessun dato lascia il telefono.</p>
       </div>
 
@@ -88,7 +100,7 @@
 
       <div class="card">
         <h2>Info</h2>
-        <p class="small muted">Scadenze &amp; Garanzie Casa v1.0.0<br/>by Ariachiara Web — app 100% offline, nessun account.</p>
+        <p class="small muted">Scadenze &amp; Garanzie Casa <b id="app-version"></b><br/>by Ariachiara Web — app 100% offline, nessun account.</p>
         <button class="btn sec sm" data-action="privacy">Privacy Policy</button>
       </div>
     </section>
@@ -106,6 +118,7 @@
   <div class="modal" id="modal-item"><div class="sheet">
     <div class="sheet-head"><h3 id="item-title">Nuova scheda</h3><button class="x" data-close="modal-item">✕</button></div>
     <input type="hidden" id="f-id" />
+    <div id="tpl-wrap"><label>Modelli rapidi</label><div class="chips" id="tpl-chips"></div></div>
     <label for="f-container">Contenitore</label><select id="f-container"></select>
     <label for="f-titolo">Titolo</label><input id="f-titolo" type="text" placeholder="Es. Caldaia, Bollo auto, Lavatrice" />
     <label for="f-categoria">Categoria</label>
@@ -121,8 +134,10 @@
       <div><label for="f-ric">Ricorrenza</label>
         <select id="f-ric"><option value="0">Nessuna</option><option value="6">6 mesi</option><option value="12">12 mesi</option><option value="24">24 mesi</option></select></div>
       <div><label for="f-notif">Avvisami prima</label>
-        <select id="f-notif"><option value="7">7 giorni</option><option value="15">15 giorni</option><option value="30">30 giorni</option></select></div>
+        <select id="f-notif"><option value="7">7 giorni</option><option value="15">15 giorni</option><option value="30">30 giorni</option><option value="custom">Personalizzato…</option></select>
+        <input id="f-notif-custom" type="number" min="1" max="365" inputmode="numeric" placeholder="Giorni" class="hidden mt" /></div>
     </div>
+    <label class="row"><input type="checkbox" id="f-same" /> <span>Promemoria anche il giorno della scadenza (09:00)</span></label>
     <div class="grid2">
       <div><label for="f-importo">Importo (€)</label><input id="f-importo" type="number" inputmode="decimal" step="0.01" min="0" /></div>
       <div><label for="f-fornitore">Fornitore</label><input id="f-fornitore" type="text" /></div>
@@ -137,6 +152,7 @@
     <div class="thumbs" id="f-thumbs"></div>
     <div class="sheet-actions">
       <button class="btn" data-action="save-item">Salva</button>
+      <button class="btn sec" id="btn-ics" data-action="ics-item">📅 Aggiungi al Calendario</button>
       <button class="btn sec" id="btn-done" data-action="done-item">✔ Fatto / Rinnova</button>
       <button class="btn danger" id="btn-del-item" data-action="delete-item">Elimina</button>
     </div>
@@ -175,6 +191,7 @@
     <div id="rip-result" class="mt"></div>
     <div class="sheet-actions">
       <button class="btn sec" data-action="rip-save">Salva configurazione</button>
+      <button class="btn sec" data-action="rip-text">💬 Condividi testo / WhatsApp</button>
       <button class="btn pro" data-action="rip-pdf">PDF <span class="pill-pro" style="background:#1c1917;color:#f59e0b">PRO</span></button>
     </div>
   </div></div>
@@ -212,6 +229,7 @@
 
   <script src="./js/idb-keyval.js"></script>
   <script src="./js/jspdf.umd.min.js"></script>
+  <script src="./js/version.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>
