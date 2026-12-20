@@ -7,6 +7,24 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// --- Firma release: credenziali da android/keystore.properties (NON versionato) o da variabili d'ambiente ---
+// Chiavi: storeFile/storePassword/keyAlias/keyPassword  |  env: STORE_FILE/STORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD
+// Se mancano, la build release resta NON firmata (nessun errore): firmare poi con la propria keystore.
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('keystore.properties')
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+def signingValue = { String propKey, String envKey -> keystoreProps.getProperty(propKey) ?: System.getenv(envKey) }
+def releaseStorePath = signingValue('storeFile', 'STORE_FILE')
+def releaseStoreFile = null
+if (releaseStorePath) {
+    def candidate = new File(releaseStorePath)
+    releaseStoreFile = candidate.isAbsolute() ? candidate : [rootProject.file(releaseStorePath), file(releaseStorePath)].find { it.exists() }
+}
+def hasReleaseSigning = releaseStoreFile != null && releaseStoreFile.exists() &&
+        signingValue('storePassword', 'STORE_PASSWORD') && signingValue('keyAlias', 'KEY_ALIAS') && signingValue('keyPassword', 'KEY_PASSWORD')
+
 android {
     namespace = "it.ariachiaraweb.scadenzecasa"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -22,8 +40,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                storeFile releaseStoreFile
+                storePassword signingValue('storePassword', 'STORE_PASSWORD')
+                keyAlias signingValue('keyAlias', 'KEY_ALIAS')
+                keyPassword signingValue('keyPassword', 'KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            } else {
+                logger.warn('Release NON firmata: keystore.properties / STORE_FILE non trovati')
+            }
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
