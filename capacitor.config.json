@@ -1,0 +1,17 @@
+{
+  "appId": "it.ariachiaraweb.scadenzecasa",
+  "appName": "Scadenze & Garanzie Casa",
+  "webDir": "www",
+  "backgroundColor": "#0f172a",
+  "server": { "androidScheme": "https" },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#0f172a"
+  },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_launcher", "iconColor": "#0d9488" },
+    "SystemBars": { "insetsHandling": "css", "style": "DARK" }
+  }
+}

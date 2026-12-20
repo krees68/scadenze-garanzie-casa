@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Scadenze &amp; Garanzie Casa</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <header id="app-header">
+    <h1 id="screen-title">Scadenze</h1>
+    <button class="plan-badge" id="plan-badge" type="button" data-action="open-pro">FREE</button>
+  </header>
+
+  <main id="main">
+    <!-- HOME -->
+    <section id="tab-home" class="tab active">
+      <div class="kpis">
+        <div class="kpi red"><b id="kpi-expired">0</b><small>Scadute</small></div>
+        <div class="kpi amber"><b id="kpi-soon">0</b><small>In scadenza 30gg</small></div>
+        <div class="kpi green"><b id="kpi-spent">0 €</b><small id="kpi-spent-label">Spese anno</small></div>
+      </div>
+      <label for="home-filter" style="margin-top:0">Filtra per contenitore</label>
+      <select id="home-filter"></select>
+      <div id="home-list" class="mt"></div>
+    </section>
+
+    <!-- BENI -->
+    <section id="tab-beni" class="tab">
+      <button class="btn block" data-action="new-container">＋ Nuovo contenitore</button>
+      <div id="beni-list" class="mt"></div>
+    </section>
+
+    <!-- ARCHIVIO -->
+    <section id="tab-archivio" class="tab">
+      <input id="arc-search" type="search" placeholder="Cerca titolo, fornitore, note…" />
+      <div class="grid2 mt">
+        <select id="arc-cat">
+          <option value="">Tutte le categorie</option>
+          <option value="manutenzione">Manutenzione</option>
+          <option value="scadenza">Scadenza</option>
+          <option value="garanzia">Garanzia</option>
+          <option value="spesa_comune">Spesa comune</option>
+        </select>
+        <select id="arc-year"></select>
+      </div>
+      <div class="card mt row between"><span class="muted">Totale spese filtrate</span><b id="arc-sum">0 €</b></div>
+      <div id="arc-list"></div>
+    </section>
+
+    <!-- IMPOSTAZIONI -->
+    <section id="tab-impostazioni" class="tab">
+      <div class="card">
+        <h2>Licenza</h2>
+        <p id="license-status" class="small muted"></p>
+        <div class="row wrap">
+          <button class="btn pro" data-action="open-pro">⭐ Sblocca PRO</button>
+          <button class="btn sec" data-action="restore">Ripristina Acquisti</button>
+        </div>
+        <div id="sim-box" class="mt hidden">
+          <label for="sim-select">Simulatore piano (solo test, fuori da Android)</label>
+          <select id="sim-select"><option value="free">Free</option><option value="pro">PRO</option></select>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Notifiche scadenze <span class="pill-pro">PRO</span></h2>
+        <label class="row"><input type="checkbox" id="set-notif" /> <span>Promemoria automatici (7/15/30 giorni prima)</span></label>
+        <p class="small muted">Le notifiche sono locali: nessun dato lascia il telefono.</p>
+      </div>
+
+      <div class="card">
+        <h2>Intestazione PDF <span class="pill-pro">PRO</span></h2>
+        <textarea id="set-header" placeholder="Es. Mario Rossi — Via Roma 1, Milano"></textarea>
+        <button class="btn sec sm mt" data-action="save-header">Salva intestazione</button>
+      </div>
+
+      <div class="card">
+        <h2>Backup e ripristino <span class="pill-pro">PRO</span></h2>
+        <p class="small muted" id="last-backup">Nessun backup eseguito.</p>
+        <div class="row wrap">
+          <button class="btn sec" data-action="backup">Esporta backup .json</button>
+          <button class="btn sec" data-action="restore-backup">Importa backup</button>
+        </div>
+        <input type="file" id="backup-file" accept="application/json,.json" class="hidden" />
+      </div>
+
+      <div class="card">
+        <h2>Info</h2>
+        <p class="small muted">Scadenze &amp; Garanzie Casa v1.0.0<br/>by Ariachiara Web — app 100% offline, nessun account.</p>
+        <button class="btn sec sm" data-action="privacy">Privacy Policy</button>
+      </div>
+    </section>
+  </main>
+
+  <nav id="bottom-nav">
+    <button class="nav-btn active" data-tab="home"><span class="ico">⏰</span>Scadenze</button>
+    <button class="nav-btn" data-tab="beni"><span class="ico">🏠</span>Beni</button>
+    <button id="fab-add" type="button" aria-label="Nuova scheda" data-action="new-item">+</button>
+    <button class="nav-btn" data-tab="archivio"><span class="ico">🗂️</span>Archivio</button>
+    <button class="nav-btn" data-tab="impostazioni"><span class="ico">⚙️</span>Impostazioni</button>
+  </nav>
+
+  <!-- MODALE SCHEDA -->
+  <div class="modal" id="modal-item"><div class="sheet">
+    <div class="sheet-head"><h3 id="item-title">Nuova scheda</h3><button class="x" data-close="modal-item">✕</button></div>
+    <input type="hidden" id="f-id" />
+    <label for="f-container">Contenitore</label><select id="f-container"></select>
+    <label for="f-titolo">Titolo</label><input id="f-titolo" type="text" placeholder="Es. Caldaia, Bollo auto, Lavatrice" />
+    <label for="f-categoria">Categoria</label>
+    <select id="f-categoria">
+      <option value="scadenza">Scadenza</option><option value="garanzia">Garanzia</option>
+      <option value="manutenzione">Manutenzione</option><option value="spesa_comune">Spesa comune</option>
+    </select>
+    <div class="grid2">
+      <div><label for="f-acq">Acquisto / intervento</label><input id="f-acq" type="date" /></div>
+      <div><label for="f-scad">Scadenza</label><input id="f-scad" type="date" /></div>
+    </div>
+    <div class="grid2">
+      <div><label for="f-ric">Ricorrenza</label>
+        <select id="f-ric"><option value="0">Nessuna</option><option value="6">6 mesi</option><option value="12">12 mesi</option><option value="24">24 mesi</option></select></div>
+      <div><label for="f-notif">Avvisami prima</label>
+        <select id="f-notif"><option value="7">7 giorni</option><option value="15">15 giorni</option><option value="30">30 giorni</option></select></div>
+    </div>
+    <div class="grid2">
+      <div><label for="f-importo">Importo (€)</label><input id="f-importo" type="number" inputmode="decimal" step="0.01" min="0" /></div>
+      <div><label for="f-fornitore">Fornitore</label><input id="f-fornitore" type="text" /></div>
+    </div>
+    <label for="f-note">Note</label><textarea id="f-note"></textarea>
+    <label>Foto / documenti</label>
+    <div class="row">
+      <select id="f-att-label" style="max-width:140px"><option value="scontrino">Scontrino</option><option value="libretto">Libretto</option><option value="fattura">Fattura</option><option value="foto">Foto</option></select>
+      <button class="btn sec sm" type="button" data-action="pick-photo">📷 Aggiungi</button>
+      <input type="file" id="f-att-file" accept="image/*" class="hidden" />
+    </div>
+    <div class="thumbs" id="f-thumbs"></div>
+    <div class="sheet-actions">
+      <button class="btn" data-action="save-item">Salva</button>
+      <button class="btn sec" id="btn-done" data-action="done-item">✔ Fatto / Rinnova</button>
+      <button class="btn danger" id="btn-del-item" data-action="delete-item">Elimina</button>
+    </div>
+  </div></div>
+
+  <!-- MODALE CONTENITORE -->
+  <div class="modal" id="modal-container"><div class="sheet">
+    <div class="sheet-head"><h3 id="cont-title">Nuovo contenitore</h3><button class="x" data-close="modal-container">✕</button></div>
+    <input type="hidden" id="c-id" />
+    <label for="c-nome">Nome</label><input id="c-nome" type="text" placeholder="Es. Casa Principale, Fiat Panda" />
+    <label for="c-tipo">Tipo</label>
+    <select id="c-tipo"><option value="immobile">Immobile</option><option value="veicolo">Veicolo</option><option value="condominio">Condominio</option><option value="altro">Altro</option></select>
+    <label for="c-note">Note</label><textarea id="c-note"></textarea>
+    <div class="sheet-actions">
+      <button class="btn" data-action="save-container">Salva</button>
+      <button class="btn danger" id="btn-del-cont" data-action="delete-container">Elimina</button>
+    </div>
+  </div></div>
+
+  <!-- MODALE RIPARTIZIONE SPESE -->
+  <div class="modal" id="modal-rip"><div class="sheet">
+    <div class="sheet-head"><h3>Ripartizione spese</h3><button class="x" data-close="modal-rip">✕</button></div>
+    <p class="small muted" id="rip-sub"></p>
+    <label for="rip-year">Anno</label><select id="rip-year"></select>
+    <label>Metodo</label>
+    <div class="row wrap">
+      <label class="row" style="margin:0"><input type="radio" name="rip-mode" value="uguali" checked /> Quote uguali</label>
+      <label class="row" style="margin:0"><input type="radio" name="rip-mode" value="millesimi" /> Millesimi</label>
+    </div>
+    <div id="rip-uguali"><label for="rip-n">Numero di quote</label><input id="rip-n" type="number" min="1" value="2" inputmode="numeric" /></div>
+    <div id="rip-mill" class="hidden">
+      <label>Condòmini e millesimi</label>
+      <div id="rip-rows"></div>
+      <button class="btn sec sm mt" data-action="rip-add">＋ Aggiungi riga</button>
+    </div>
+    <div id="rip-result" class="mt"></div>
+    <div class="sheet-actions">
+      <button class="btn sec" data-action="rip-save">Salva configurazione</button>
+      <button class="btn pro" data-action="rip-pdf">PDF <span class="pill-pro" style="background:#1c1917;color:#f59e0b">PRO</span></button>
+    </div>
+  </div></div>
+
+  <!-- MODALE ANTEPRIMA PDF -->
+  <div class="modal" id="modal-preview"><div class="sheet">
+    <div class="sheet-head"><h3>Anteprima riepilogo</h3><button class="x" data-close="modal-preview">✕</button></div>
+    <div class="preview-box" id="preview-body"></div>
+    <div class="sheet-actions">
+      <button class="btn pro" data-action="preview-share">Condividi PDF ⭐</button>
+      <button class="btn sec" data-close="modal-preview">Chiudi</button>
+    </div>
+  </div></div>
+
+  <!-- PAYWALL -->
+  <div class="modal" id="modal-paywall"><div class="sheet">
+    <div class="sheet-head"><h3>Passa a PRO ⭐</h3><button class="x" data-close="modal-paywall">✕</button></div>
+    <p id="paywall-reason" class="muted small"></p>
+    <ul class="paywall-list">
+      <li>Contenitori e schede illimitati</li>
+      <li>Foto illimitate per scheda</li>
+      <li>Notifiche automatiche di scadenza</li>
+      <li>PDF completo con intestazione e ripartizione spese</li>
+      <li>Backup e ripristino JSON</li>
+    </ul>
+    <div class="price"><span id="pro-price">5,99 €</span> <span class="small muted">una tantum, nessun abbonamento</span></div>
+    <div class="sheet-actions">
+      <button class="btn pro" data-action="buy">Sblocca PRO</button>
+      <button class="btn sec" data-action="restore">Ripristina Acquisti</button>
+      <button class="btn sec" data-close="modal-paywall">Non ora</button>
+    </div>
+  </div></div>
+
+  <div id="toast" role="status"></div>
+
+  <script src="./js/idb-keyval.js"></script>
+  <script src="./js/jspdf.umd.min.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

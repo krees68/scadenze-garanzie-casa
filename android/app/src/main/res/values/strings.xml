@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Scadenze &amp; Garanzie Casa</string>
+    <string name="title_activity_main">Scadenze &amp; Garanzie Casa</string>
+    <string name="package_name">it.ariachiaraweb.scadenzecasa</string>
+    <string name="custom_url_scheme">it.ariachiaraweb.scadenzecasa</string>
+</resources>
