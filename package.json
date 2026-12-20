@@ -17,6 +17,7 @@
     "@capacitor/local-notifications": "^9.0.0",
     "@capacitor/share": "^9.0.2",
     "@capacitor/splash-screen": "^9.0.2",
+    "@capgo/capacitor-calendar": "^9.1.1",
     "@capgo/native-purchases": "^9.0.0",
     "idb-keyval": "^6.3.0",
     "jspdf": "^2.5.1"

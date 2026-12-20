@@ -24,3 +24,4 @@
 ## Compliance Android
 - Foto solo con `<input type="file" accept="image/*">`; `READ_MEDIA_IMAGES/VIDEO` rimossi con `tools:node="remove"` (anche `SCHEDULE_EXACT_ALARM`: notifiche inesatte).
 - Safe area: `--safe-bottom: max(36px, calc(16px + env(safe-area-inset-bottom)))` su modali, sheet e nav; `safe-area-inset-top` sull'header.
+- Calendario: "Aggiungi al Calendario" usa `@capgo/capacitor-calendar` solo per `createEventWithPrompt` (intent `ACTION_INSERT`, editor di sistema). Non chiamare mai le API che leggono/scrivono il calendario: richiederebbero `READ_CALENDAR`/`WRITE_CALENDAR`, rimossi nel manifest con `tools:node="remove"`. Fallback: URL Google Calendar su browser, `.ics` altrimenti.

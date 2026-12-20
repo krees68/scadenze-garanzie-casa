@@ -622,11 +622,47 @@ function buildIcs(items) {
   L.push('END:VCALENDAR');
   return L.map(icsFold).join('\r\n') + '\r\n';
 }
+// Fallback: scarica/condivide un file .ics (browser con più schede, oppure se il prompt nativo non è disponibile)
 async function exportIcs(items, name) {
   const list = items.filter((i) => i.dataScadenza);
   if (!list.length) return toast('Nessuna scadenza da esportare', true);
   try { if (await shareFile(name + '.ics', buildIcs(list), false, 'text/calendar', 'Scadenze — Calendario')) toast('File calendario pronto'); }
   catch (e) { console.warn(e); toast('Errore nella creazione del file .ics', true); }
+}
+
+// "Aggiungi al Calendario": su Android apre l'editor evento di sistema (Intent ACTION_INSERT, nessun permesso calendario).
+function calendarDescription(it) {
+  return [CAT_LABEL[it.categoria], containerName(it.containerId), it.fornitore && 'Fornitore: ' + it.fornitore, it.importo && 'Importo: ' + fmtEur(it.importo), it.note].filter(Boolean).join('\n');
+}
+async function addToCalendar(it) {
+  if (!it || !it.dataScadenza) return toast('La scheda non ha una data di scadenza', true);
+  const title = '[Scadenze Casa] ' + it.titolo;
+  const Cal = getCapPlugin('CapacitorCalendar');
+  if (isNativeApp() && Cal) {
+    const start = parseISO(it.dataScadenza); start.setHours(9, 0, 0, 0); // evento alle 09:00 del giorno di scadenza
+    try {
+      await Cal.createEventWithPrompt({ title, description: calendarDescription(it), startDate: start.getTime(), endDate: start.getTime() + 3600000, isAllDay: false,
+        alerts: [(Number(it.notificaGiorniPrima) || 30) * 1440, 0] });
+      closeModal('modal-calpick'); return;
+    } catch (e) { console.warn('Prompt calendario non riuscito, uso .ics:', e); }
+    return exportIcs([it], 'scadenza-' + it.titolo.replace(/[^a-z0-9]+/gi, '_'));
+  }
+  if (!isNativeApp()) { // browser: Google Calendar (evento giornata intera)
+    const next = parseISO(it.dataScadenza); next.setDate(next.getDate() + 1);
+    const url = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) +
+      '&dates=' + it.dataScadenza.replace(/-/g, '') + '/' + toISO(next).replace(/-/g, '') + '&details=' + encodeURIComponent(calendarDescription(it));
+    window.open(url, '_blank', 'noopener'); return;
+  }
+  return exportIcs([it], 'scadenza-' + it.titolo.replace(/[^a-z0-9]+/gi, '_'));
+}
+// Dalle schede dei contenitori: elenco delle scadenze attive da aggiungere una per volta
+function openCalPick(containerId) {
+  const c = state.containers.find((x) => x.id === containerId); if (!c) return;
+  const list = state.items.filter((i) => i.containerId === c.id && i.dataScadenza && !i.completata).sort((a, b) => a.dataScadenza.localeCompare(b.dataScadenza));
+  if (!list.length) return toast('Nessuna scadenza attiva da aggiungere', true);
+  if (list.length === 1) return addToCalendar(list[0]);
+  $('calpick-list').innerHTML = list.map((i) => `<div class="item sev-${severity(i).cls}" data-action="cal-add" data-id="${esc(i.id)}"><div class="body"><div class="t">${esc(i.titolo)}</div><div class="small muted">${fmtDate(i.dataScadenza)}</div></div><span class="badge b-gray">📅</span></div>`).join('');
+  $('calpick-all').dataset.id = c.id; openModal('modal-calpick');
 }
 
 // ==================== CONDIVISIONE TESTUALE / WHATSAPP ====================
@@ -755,8 +791,10 @@ const actions = {
   'cal-prev': () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); calDay = ''; renderCalendar(); },
   'cal-next': () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); calDay = ''; renderCalendar(); },
   'cal-day': (el) => { calDay = el.dataset.day; renderCalendar(); },
-  'ics-item': () => { const it = state.items.find((x) => x.id === $('f-id').value); if (it) exportIcs([it], 'scadenza-' + it.titolo.replace(/[^a-z0-9]+/gi, '_')); },
-  'ics-container': (el) => { const c = state.containers.find((x) => x.id === el.dataset.id); if (c) exportIcs(state.items.filter((i) => i.containerId === c.id && !i.completata), 'scadenze-' + c.nome.replace(/[^a-z0-9]+/gi, '_')); },
+  'ics-item': () => addToCalendar(state.items.find((x) => x.id === $('f-id').value)),
+  'ics-container': (el) => openCalPick(el.dataset.id),
+  'cal-add': (el) => addToCalendar(state.items.find((x) => x.id === el.dataset.id)),
+  'ics-all': (el) => { const c = state.containers.find((x) => x.id === el.dataset.id); if (c) exportIcs(state.items.filter((i) => i.containerId === c.id && !i.completata), 'scadenze-' + c.nome.replace(/[^a-z0-9]+/gi, '_')); },
   'share-text': (el) => { const c = state.containers.find((x) => x.id === el.dataset.id); if (c) shareText(containerText(c), c.nome); },
   'rip-text': () => { const c = state.containers.find((x) => x.id === ripContainerId); if (c) shareText(ripText(c), 'Ripartizione ' + c.nome); },
   'new-container': () => openContainerForm(),
