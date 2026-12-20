@@ -76,8 +76,16 @@ const putAttachment = (a) => idbKeyval.set(a.id, a, stores.attachments);
 const isPro = () => Boolean(state.settings.proUnlocked);
 const attsOf = (itemId) => state.attachments.filter((a) => a.itemId === itemId);
 
+// Adatta il paywall allo stato della licenza: se già PRO niente prezzo né pulsanti d'acquisto
+function updatePaywallUI() {
+  const pro = isPro();
+  $('paywall-title').textContent = pro ? 'Versione PRO attiva ⭐' : 'Passa a PRO ⭐';
+  ['paywall-price', 'pw-buy', 'pw-restore', 'pw-notnow'].forEach((id) => $(id).classList.toggle('hidden', pro));
+  $('pw-close').classList.toggle('hidden', !pro);
+}
 function showPaywall(reason) {
-  $('paywall-reason').textContent = reason || '';
+  $('paywall-reason').textContent = isPro() ? 'Hai già la versione PRO. Grazie! Ecco cosa è incluso:' : (reason || '');
+  updatePaywallUI();
   openModal('modal-paywall');
 }
 // Ritorna true se l'utente è PRO; altrimenti mostra il paywall e ritorna false
@@ -181,7 +189,11 @@ function renderArchivio() {
 
 function renderSettings() {
   const pro = isPro();
-  $('plan-badge').textContent = pro ? 'PRO' : 'FREE';
+  $('plan-badge').textContent = pro ? '⭐ PRO' : 'FREE';
+  $('plan-badge').setAttribute('aria-label', pro ? 'Versione PRO attiva' : 'Piano Free: scopri PRO');
+  $('btn-unlock-pro').classList.toggle('hidden', pro);
+  $('set-restore').classList.toggle('sm', pro);
+  updatePaywallUI();
   $('plan-badge').classList.toggle('pro', pro);
   $('license-status').textContent = pro ? 'Licenza PRO attiva: tutte le funzioni sono sbloccate. Grazie!'
     : `Piano Free: ${FREE_LIMITS.containers} contenitore, ${FREE_LIMITS.items} schede, ${FREE_LIMITS.photosPerItem} foto per scheda. PRO: 5,99 € una tantum.`;
@@ -785,7 +797,7 @@ function openPrivacy() {
 }
 
 const actions = {
-  'open-pro': () => showPaywall(isPro() ? 'Hai già la versione PRO. Grazie!' : 'Sblocca tutte le funzioni con un pagamento unico.'),
+  'open-pro': () => showPaywall('Sblocca tutte le funzioni con un pagamento unico.'),
   'tpl': (el) => applyTemplate(Number(el.dataset.idx)),
   'snooze': (el) => snoozeItem(el.dataset.id, Number(el.dataset.days)),
   'cal-prev': () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); calDay = ''; renderCalendar(); },

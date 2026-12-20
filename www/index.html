@@ -15,7 +15,7 @@
   </div>
   <header id="app-header">
     <h1 id="screen-title">Scadenze</h1>
-    <button class="plan-badge" id="plan-badge" type="button" data-action="open-pro">FREE</button>
+    <button class="plan-badge" id="plan-badge" type="button" data-action="open-pro" aria-label="Piano Free: scopri PRO">FREE</button>
   </header>
 
   <main id="main">
@@ -66,8 +66,8 @@
         <h2>Licenza</h2>
         <p id="license-status" class="small muted"></p>
         <div class="row wrap">
-          <button class="btn pro" data-action="open-pro">⭐ Sblocca PRO</button>
-          <button class="btn sec" data-action="restore">Ripristina Acquisti</button>
+          <button class="btn pro" id="btn-unlock-pro" data-action="open-pro">⭐ Sblocca PRO</button>
+          <button class="btn sec" id="set-restore" data-action="restore">Ripristina Acquisti</button>
         </div>
         <div id="sim-box" class="mt hidden">
           <label for="sim-select">Simulatore piano (solo test, fuori da Android)</label>
@@ -216,7 +216,7 @@
 
   <!-- PAYWALL -->
   <div class="modal" id="modal-paywall"><div class="sheet">
-    <div class="sheet-head"><h3>Passa a PRO ⭐</h3><button class="x" data-close="modal-paywall">✕</button></div>
+    <div class="sheet-head"><h3 id="paywall-title">Passa a PRO ⭐</h3><button class="x" data-close="modal-paywall">✕</button></div>
     <p id="paywall-reason" class="muted small"></p>
     <ul class="paywall-list">
       <li>Contenitori e schede illimitati</li>
@@ -225,11 +225,12 @@
       <li>PDF completo con intestazione e ripartizione spese</li>
       <li>Backup e ripristino JSON</li>
     </ul>
-    <div class="price"><span id="pro-price">5,99 €</span> <span class="small muted">una tantum, nessun abbonamento</span></div>
+    <div class="price" id="paywall-price"><span id="pro-price">5,99 €</span> <span class="small muted">una tantum, nessun abbonamento</span></div>
     <div class="sheet-actions">
-      <button class="btn pro" data-action="buy">Sblocca PRO</button>
-      <button class="btn sec" data-action="restore">Ripristina Acquisti</button>
-      <button class="btn sec" data-close="modal-paywall">Non ora</button>
+      <button class="btn pro" id="pw-buy" data-action="buy">Sblocca PRO</button>
+      <button class="btn sec" id="pw-restore" data-action="restore">Ripristina Acquisti</button>
+      <button class="btn sec" id="pw-notnow" data-close="modal-paywall">Non ora</button>
+      <button class="btn" id="pw-close" data-close="modal-paywall">Chiudi</button>
     </div>
   </div></div>
 
